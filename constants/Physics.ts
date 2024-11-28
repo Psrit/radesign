@@ -1,0 +1,1 @@
+export const SpeedOfLight = 299792458;
