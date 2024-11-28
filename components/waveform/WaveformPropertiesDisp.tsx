@@ -186,10 +186,10 @@ const styles = StyleSheet.create({
     row: {
         flexDirection: "row",
         alignItems: "center",
-        marginBottom: 8
+        marginBottom: 10
     },
     label: {
-        flex: 1
+        flex: 1.2
     },
     item: {
         flex: 2,

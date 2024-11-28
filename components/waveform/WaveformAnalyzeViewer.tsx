@@ -3,21 +3,26 @@ import WaveformParamEditor from "@/components/waveform/WaveformParamEditor";
 import WaveformPropertiesDisp from "@/components/waveform/WaveformPropertiesDisp";
 import Waveform from "@/utils/waveform";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
+import Animated from "react-native-reanimated";
 export default function WaveformAnalyzeViewer() {
     const [waveform, setWaveform] = useState<Waveform>(
         new Waveform("lfm", 5e6, 10e-6, 128, 10e3, 10e9, 10e6)
     );
 
     return (
-        <View style={styles.container}>
+        <Animated.ScrollView
+            style={styles.container}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 20 }}
+        >
             <WaveformParamEditor
                 waveform={waveform}
                 updateWaveform={setWaveform}
             />
             <HorizontalDivider />
             <WaveformPropertiesDisp waveform={waveform} />
-        </View>
+        </Animated.ScrollView>
     );
 }
 
