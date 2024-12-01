@@ -1,8 +1,9 @@
 import { ThemedText } from "@/components/ThemedText";
+import { pickerStyles } from "@/styles/pickerStyles";
 import Waveform from "@/utils/waveform";
-import { Picker } from "@react-native-picker/picker";
 import { useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
+import MutuallyExcPicker from "../MutuallyExcPicker";
 
 export default function WaveformParamEditor({
     waveform,
@@ -11,39 +12,65 @@ export default function WaveformParamEditor({
     waveform: Waveform;
     updateWaveform: (waveform: (prev: Waveform) => Waveform) => void;
 }) {
+    // states for modulation
+    const [modulationStr, setModulationStr] = useState(waveform.modulation);
+    const [modulationPickerOpen, setModulationPickerOpen] = useState(false);
+
+    // states for pulseWidth
     const [pulseWidthStr, setPulseWidthStr] = useState(
         waveform.pulseWidth.toString()
     );
+
+    // states for bandWidth
     const [bandWidthStr, setBandWidthStr] = useState(
         waveform.bandWidth.toString()
     );
+
+    // states for prf
     const [prfStr, setPrfStr] = useState(waveform.prf.toString());
+
+    // states for numPulses
     const [numPulsesStr, setNumPulsesStr] = useState(
         waveform.numPulses.toString()
     );
 
+    // states for mutually exclusive picker group
+    const [openId, setOpenId] = useState<string | null>(null);
+
     return (
         <View style={styles.container}>
-            <View style={styles.row}>
+            <View style={[styles.row, { zIndex: 20 }]}>
                 <View style={styles.label}>
                     <ThemedText type="defaultSemiBold">Modulation</ThemedText>
                 </View>
                 <View style={styles.edit}>
-                    <Picker
-                        style={{ fontFamily: "interRegular" }}
-                        selectedValue={waveform.modulation}
-                        onValueChange={(itemValue: "lfm" | "simple") => {
-                            if (!itemValue) return;
-                            updateWaveform((prev: Waveform) => {
-                                const updated = prev.copy();
-                                updated.modulation = itemValue;
-                                return updated;
-                            });
+                    <MutuallyExcPicker
+                        id="waveform.editor.modulationPicker"
+                        openId={openId}
+                        setOpenId={setOpenId}
+                        value={modulationStr}
+                        open={modulationPickerOpen}
+                        items={[
+                            { label: "Simple", value: "simple" },
+                            { label: "LFM", value: "lfm" }
+                        ]}
+                        setOpen={setModulationPickerOpen}
+                        setValue={setModulationStr}
+                        listMode="SCROLLVIEW"
+                        onSelectItem={(item) => {
+                            if (
+                                item.value &&
+                                item.value !== waveform.modulation
+                            ) {
+                                updateWaveform((prev: Waveform) => {
+                                    const updated = prev.copy();
+                                    updated.modulation = item.value as any;
+                                    return updated;
+                                });
+                            }
                         }}
-                    >
-                        <Picker.Item label={"Simple"} value={"simple"} />
-                        <Picker.Item label={"LFM"} value={"lfm"} />
-                    </Picker>
+                        {...pickerStyles}
+                    />
                 </View>
             </View>
             <View style={styles.row}>

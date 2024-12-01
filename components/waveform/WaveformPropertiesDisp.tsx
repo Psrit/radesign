@@ -1,4 +1,5 @@
 import { ThemedText } from "@/components/ThemedText";
+import { pickerStyles } from "@/styles/pickerStyles";
 import {
     rangeToUnit,
     RangeUnit,
@@ -8,172 +9,256 @@ import {
     SpeedUnitList
 } from "@/utils/units";
 import Waveform from "@/utils/waveform";
-import { Picker } from "@react-native-picker/picker";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { ItemType } from "react-native-dropdown-picker";
+import MutuallyExcPicker from "../MutuallyExcPicker";
 
 export default function WaveformPropertiesDisp({
     waveform
 }: {
     waveform: Waveform;
 }) {
-    const [rangeResRepr, setRangeResRepr] = useState<[number, RangeUnit]>([
-        waveform.rangeRes,
-        "m"
-    ]);
-    const [rangeGateSpacingRepr, setRangeGateSpacingRepr] = useState<
-        [number, RangeUnit]
-    >([waveform.rangeGateSpacing, "m"]);
-    const [rangeUnambiguousRepr, setRangeUnambiguousRepr] = useState<
-        [number, RangeUnit]
-    >([waveform.rangeUnambiguous, "m"]);
-    const [speedResRepr, setSpeedResRepr] = useState<[number, SpeedUnit]>([
-        waveform.speedRes,
-        "m/s"
-    ]);
-    const [speedUnambiguousRepr, setSpeedUnambiguousRepr] = useState<
-        [number, SpeedUnit]
-    >([waveform.speedUnambiguous, "m/s"]);
+    // states for rangeRes
+    const [rangeResVal, setRangeResVal] = useState<number>(waveform.rangeRes);
+    const [rangeResUnit, setRangeResUnit] = useState<RangeUnit>("m");
+    const [rangeResUnitPickerOpen, setRangeResUnitPickerOpen] = useState(false);
+
+    // states for rangeGateSpacing
+    const [rangeGateSpacingVal, setRangeGateSpacingVal] = useState<number>(
+        waveform.rangeGateSpacing
+    );
+    const [rangeGateSpacingUnit, setRangeGateSpacingUnit] =
+        useState<RangeUnit>("m");
+    const [rangeGateSpacingUnitPickerOpen, setRangeGateSpacingUnitPickerOpen] =
+        useState(false);
+
+    // states for rangeUnambiguous
+    const [rangeUnambiguousVal, setRangeUnambiguousVal] = useState<number>(
+        waveform.rangeUnambiguous
+    );
+    const [rangeUnambiguousUnit, setRangeUnambiguousUnit] =
+        useState<RangeUnit>("m");
+    const [rangeUnambiguousUnitPickerOpen, setRangeUnambiguousUnitPickerOpen] =
+        useState(false);
+
+    // states for speedRes
+    const [speedResVal, setSpeedResVal] = useState<number>(waveform.speedRes);
+    const [speedResUnit, setSpeedResUnit] = useState<SpeedUnit>("m/s");
+    const [speedResUnitPickerOpen, setSpeedResUnitPickerOpen] = useState(false);
+
+    // states for speedUnambiguous
+    const [speedUnambiguousVal, setSpeedUnambiguousVal] = useState<number>(
+        waveform.speedUnambiguous
+    );
+    const [speedUnambiguousUnit, setSpeedUnambiguousUnit] =
+        useState<SpeedUnit>("m/s");
+    const [speedUnambiguousUnitPickerOpen, setSpeedUnambiguousUnitPickerOpen] =
+        useState(false);
 
     const reprs: Array<
         [
             string,
             string,
-            [number, RangeUnit | SpeedUnit | ""],
-            (val: [number, any]) => void,
+            number,
+            (val: number) => void,
+            RangeUnit | SpeedUnit | "",
+            (val: RangeUnit & SpeedUnit & "") => void,
+            boolean,
+            (val: boolean) => void,
             "range" | "speed" | ""
         ]
     > = [
         [
             "Range resolution",
             "rangeRes",
-            rangeResRepr,
-            setRangeResRepr,
+            rangeResVal,
+            setRangeResVal,
+            rangeResUnit,
+            setRangeResUnit,
+            rangeResUnitPickerOpen,
+            setRangeResUnitPickerOpen,
             "range"
         ],
         [
             "Range gate spacing",
             "rangeGateSpacing",
-            rangeGateSpacingRepr,
-            setRangeGateSpacingRepr,
+            rangeGateSpacingVal,
+            setRangeGateSpacingVal,
+            rangeGateSpacingUnit,
+            setRangeGateSpacingUnit,
+            rangeGateSpacingUnitPickerOpen,
+            setRangeGateSpacingUnitPickerOpen,
             "range"
         ],
         [
             "Unambiguous range",
             "rangeUnambiguous",
-            rangeUnambiguousRepr,
-            setRangeUnambiguousRepr,
+            rangeUnambiguousVal,
+            setRangeUnambiguousVal,
+            rangeUnambiguousUnit,
+            setRangeUnambiguousUnit,
+            rangeUnambiguousUnitPickerOpen,
+            setRangeUnambiguousUnitPickerOpen,
             "range"
         ],
         [
             "Speed resolution",
             "speedRes",
-            speedResRepr,
-            setSpeedResRepr,
+            speedResVal,
+            setSpeedResVal,
+            speedResUnit,
+            setSpeedResUnit,
+            speedResUnitPickerOpen,
+            setSpeedResUnitPickerOpen,
             "speed"
         ],
         [
             "Unambiguous speed",
             "speedUnambiguous",
-            speedUnambiguousRepr,
-            setSpeedUnambiguousRepr,
+            speedUnambiguousVal,
+            setSpeedUnambiguousVal,
+            speedUnambiguousUnit,
+            setSpeedUnambiguousUnit,
+            speedUnambiguousUnitPickerOpen,
+            setSpeedUnambiguousUnitPickerOpen,
             "speed"
-        ],
-        ["Duty rate", "dutyRate", [waveform.dutyRate, ""], () => {}, ""]
+        ]
     ];
 
+    // states for mutually exclusive picker group
+    const [openId, setOpenId] = useState<string | null>(null);
+
+    // Once waveform changes, update all value states
     useEffect(() => {
         for (let i = 0; i < reprs.length; i++) {
-            const [_, propName, state, setState, unitType] = reprs[i];
+            const [
+                propDesc,
+                propName,
+                valState,
+                setValState,
+                unitState,
+                setUnitState,
+                openState,
+                setOpenState,
+                unitType
+            ] = reprs[i];
             const unitConverter: (val: number, unit: any) => number =
                 unitType == "range" ? rangeToUnit : speedToUnit;
-            (setState as (val: [number, RangeUnit | SpeedUnit | ""]) => void)([
+            setValState(
                 unitConverter(
                     Reflect.get(waveform, propName as string),
-                    state[1] as string
-                ),
-                state[1] as RangeUnit | SpeedUnit
-            ]);
+                    unitState as string
+                )
+            );
         }
     }, [waveform]);
 
     return (
         <View style={styles.container}>
-            {(
-                reprs as Array<
+            {reprs.map(
+                (
                     [
-                        string,
-                        string,
-                        [number, RangeUnit | SpeedUnit | ""],
-                        (val: [number, RangeUnit | SpeedUnit | ""]) => void,
-                        "range" | "speed" | ""
-                    ]
-                >
-            ).map(([label, propName, val, updater, unitType], index) => {
-                let unitItems: Array<{
-                    label: RangeUnit | SpeedUnit;
-                    value: RangeUnit | SpeedUnit;
-                }> = [];
-                let unitConverter: (val: number, unit: any) => number;
-                if (unitType == "range") {
-                    unitItems = RangeUnitList.map((unit) => ({
-                        label: unit,
-                        value: unit
-                    }));
-                    unitConverter = rangeToUnit;
-                } else if (unitType == "speed") {
-                    unitItems = SpeedUnitList.map((unit) => ({
-                        label: unit,
-                        value: unit
-                    }));
-                    unitConverter = speedToUnit;
-                }
-                return (
-                    <View style={styles.row} key={propName}>
-                        <View style={styles.label}>
-                            <ThemedText type="defaultSemiBold">
-                                {label}
-                            </ThemedText>
-                        </View>
-                        <View style={styles.item}>
-                            <View style={styles.itemValueView}>
-                                <ThemedText style={styles.itemValue}>
-                                    {val[0].toFixed(3)}
+                        propDesc,
+                        propName,
+                        valState,
+                        setValState,
+                        unitState,
+                        setUnitState,
+                        openState,
+                        setOpenState,
+                        unitType
+                    ],
+                    index
+                ) => {
+                    let unitItems:
+                        | Array<{
+                              label: RangeUnit;
+                              value: RangeUnit;
+                          }>
+                        | Array<{
+                              label: SpeedUnit;
+                              value: SpeedUnit;
+                          }> = [];
+                    let unitConverter: (val: number, unit: any) => number;
+                    if (unitType == "range") {
+                        unitItems = RangeUnitList.map((unit) => ({
+                            label: unit,
+                            value: unit
+                        }));
+                        unitConverter = rangeToUnit;
+                    } else if (unitType == "speed") {
+                        unitItems = SpeedUnitList.map((unit) => ({
+                            label: unit,
+                            value: unit
+                        }));
+                        unitConverter = speedToUnit;
+                    }
+                    return (
+                        <View
+                            style={[
+                                styles.row,
+                                { zIndex: 1000 * (reprs.length - index) }
+                            ]}
+                            key={propName}
+                        >
+                            <View style={styles.label}>
+                                <ThemedText type="defaultSemiBold">
+                                    {propDesc}
                                 </ThemedText>
                             </View>
-                            {unitType != "" && (
-                                <View style={styles.itemPickerView}>
-                                    <Picker
-                                        selectedValue={unitItems[0].label}
-                                        onValueChange={(
-                                            newUnit: RangeUnit | SpeedUnit
-                                        ) => {
-                                            updater([
-                                                unitConverter(
-                                                    Reflect.get(
-                                                        waveform,
-                                                        propName
-                                                    ),
-                                                    newUnit
-                                                ),
-                                                newUnit
-                                            ]);
-                                        }}
-                                    >
-                                        {unitItems.map((item) => (
-                                            <Picker.Item
-                                                label={item.label}
-                                                value={item.value}
-                                                key={item.label}
-                                            />
-                                        ))}
-                                    </Picker>
+                            <View style={styles.item}>
+                                <View style={styles.itemValueView}>
+                                    <ThemedText style={styles.itemValue}>
+                                        {valState.toFixed(3)}
+                                    </ThemedText>
                                 </View>
-                            )}
+                                {unitType != "" && (
+                                    <View style={styles.itemPickerView}>
+                                        <MutuallyExcPicker
+                                            id={`waveform.disp.${propName}Picker`}
+                                            openId={openId}
+                                            setOpenId={setOpenId}
+                                            value={unitState as any}
+                                            setValue={setUnitState as any}
+                                            open={openState}
+                                            setOpen={setOpenState as any}
+                                            items={unitItems as any}
+                                            onSelectItem={
+                                                ((item: ItemType<string>) => {
+                                                    setValState(
+                                                        unitConverter(
+                                                            Reflect.get(
+                                                                waveform,
+                                                                propName as string
+                                                            ),
+                                                            item.value
+                                                        )
+                                                    );
+                                                }) as any
+                                            }
+                                            {...pickerStyles}
+                                            listMode="SCROLLVIEW"
+                                        />
+                                    </View>
+                                )}
+                            </View>
                         </View>
+                    );
+                }
+            )}
+            <View style={styles.row}>
+                <View style={styles.label}>
+                    <ThemedText type="defaultSemiBold">Duty rate</ThemedText>
+                </View>
+                <View style={styles.item}>
+                    <View style={styles.itemValueView}>
+                        <ThemedText style={styles.itemValue}>
+                            {(waveform.dutyRate * 100).toFixed(2)}%
+                        </ThemedText>
                     </View>
-                );
-            })}
+                </View>
+            </View>
         </View>
     );
 }
