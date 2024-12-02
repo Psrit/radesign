@@ -4,6 +4,7 @@ import Waveform from "@/utils/waveform";
 import { useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import MutuallyExcPicker from "../MutuallyExcPicker";
+import { ValidateTextInput } from "../ValidateTextInput";
 
 export default function WaveformParamEditor({
     waveform,
@@ -17,9 +18,7 @@ export default function WaveformParamEditor({
     const [modulationPickerOpen, setModulationPickerOpen] = useState(false);
 
     // states for pulseWidth
-    const [pulseWidthStr, setPulseWidthStr] = useState(
-        waveform.pulseWidth.toString()
-    );
+    const [pulseWidth, setPulseWidth] = useState(waveform.pulseWidth);
 
     // states for bandWidth
     const [bandWidthStr, setBandWidthStr] = useState(
@@ -78,16 +77,16 @@ export default function WaveformParamEditor({
                     <ThemedText type="defaultSemiBold">Pulse width</ThemedText>
                 </View>
                 <View style={styles.edit}>
-                    <TextInput
+                    <ValidateTextInput
                         style={styles.input}
-                        placeholder={`${waveform.pulseWidth}`}
-                        value={pulseWidthStr}
-                        onChangeText={(text) => setPulseWidthStr(text)}
-                        onEndEditing={(e) => {
-                            let newPulseWidth = parseFloat(e.nativeEvent.text);
+                        parsedValue={pulseWidth}
+                        setParsedValue={setPulseWidth}
+                        valueToString={(val: number) => val.toString()}
+                        textValidator={(text: string) => {
+                            let newPulseWidth = parseFloat(text);
                             if (Number.isNaN(newPulseWidth)) {
                                 console.log(
-                                    `Invalid input pulse width: ${e.nativeEvent.text}. ` +
+                                    `Invalid input pulse width: ${text}. ` +
                                         "Reset to original value."
                                 );
                                 newPulseWidth = waveform.pulseWidth;
@@ -108,14 +107,14 @@ export default function WaveformParamEditor({
                                 newPulseWidth = waveform.pri;
                             }
 
-                            setPulseWidthStr(newPulseWidth.toString());
-                            if (newPulseWidth != waveform.pulseWidth) {
-                                updateWaveform((prev) => {
-                                    const updated = prev.copy();
-                                    updated.pulseWidth = newPulseWidth;
-                                    return updated;
-                                });
-                            }
+                            return newPulseWidth;
+                        }}
+                        onValidatedValueSet={(newPulseWidth) => {
+                            updateWaveform((prev) => {
+                                const updated = prev.copy();
+                                updated.pulseWidth = newPulseWidth;
+                                return updated;
+                            });
                         }}
                     />
                 </View>
