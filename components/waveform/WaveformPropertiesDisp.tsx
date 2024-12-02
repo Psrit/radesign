@@ -238,6 +238,7 @@ export default function WaveformPropertiesDisp({
                                                 }) as any
                                             }
                                             {...pickerStyles}
+                                            dropDownDirection="BOTTOM" // TODO: fix the zIndex of dropdown of the bottom picker when this prop is "AUTO".
                                             listMode="SCROLLVIEW"
                                         />
                                     </View>
