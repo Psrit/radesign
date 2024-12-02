@@ -15,12 +15,26 @@ type ValidateTextInputProps<T> = TextInputProps & {
     onValidatedValueSet: (value: T) => void;
 };
 
+/**
+ * TextInput component supporting validation.
+ * @parsedValue Parsed value of the text input.
+ * @setParsedValue Setter for the parsed value.
+ * @textValidator Function to validate the text input.
+ *     For valid input, the function should return the parsed value of
+ *     input text.
+ *     For invalid input, the function can return a corrected value, or
+ *     return undefined to specify that the input is invalid (and the text
+ *     in the input will be reset to the original value).
+ * @onValidatedValueSet Callback to be called when the validated value is
+ *     not undefined and an endEditing (non-web) / blur (web) event occurs.
+ */
 export function ValidateTextInput<T>({
     parsedValue,
     setParsedValue,
     textValidator,
     valueToString,
     onValidatedValueSet,
+    editable = true,
     ...props
 }: ValidateTextInputProps<T>) {
     const [text, setText] = useState(valueToString(parsedValue));
@@ -46,18 +60,20 @@ export function ValidateTextInput<T>({
 
     return Platform.OS !== "web" ? (
         <TextInput
-            placeholder={text}
-            value={text}
+            placeholder={editable ? text : ""}
+            value={editable ? text : ""}
             onChangeText={setText}
             onEndEditing={handleTextSubmit}
+            editable={editable}
             {...props}
         />
     ) : (
         <TextInput
-            placeholder={text}
-            value={text}
+            placeholder={editable ? text : ""}
+            value={editable ? text : ""}
             onChangeText={setText}
             onBlur={handleTextSubmit}
+            readOnly={!editable}
             {...props}
         />
     );

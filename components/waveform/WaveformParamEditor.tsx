@@ -85,14 +85,14 @@ export default function WaveformParamEditor({
                                     `Invalid input pulse width: ${text}. ` +
                                         "Reset to original value."
                                 );
-                                newPulseWidth = waveform.pulseWidth;
+                                return undefined;
                             }
 
                             if (newPulseWidth <= 0) {
                                 console.log(
                                     "Pulse width must be greater than 0. Reset to original value."
                                 );
-                                newPulseWidth = waveform.pulseWidth;
+                                return undefined;
                             }
 
                             if (newPulseWidth > waveform.pri) {
@@ -122,9 +122,7 @@ export default function WaveformParamEditor({
                 <View style={styles.edit}>
                     <ValidateTextInput
                         style={styles.input}
-                        parsedValue={
-                            waveform.modulation != "simple" ? bandWidth : 0
-                        }
+                        parsedValue={waveform.bandWidth}
                         setParsedValue={setBandWidth}
                         editable={waveform.modulation != "simple"}
                         valueToString={(val: number) => val.toString()}
@@ -138,7 +136,7 @@ export default function WaveformParamEditor({
                                     `Invalid input band width: ${text}. ` +
                                         "Reset to original value."
                                 );
-                                newBandWidth = waveform.bandWidth;
+                                return undefined;
                             }
 
                             return newBandWidth;
@@ -168,9 +166,10 @@ export default function WaveformParamEditor({
                             let newPrf = parseFloat(text);
                             if (Number.isNaN(newPrf) || newPrf <= 0) {
                                 console.log(
-                                    "Invalid input PRF. Reset to original value."
+                                    `Invalid input PRF: ${text}. ` +
+                                        "Reset to original value."
                                 );
-                                newPrf = waveform.prf;
+                                return undefined;
                             }
 
                             if (1 / newPrf < waveform.pulseWidth) {
@@ -208,15 +207,27 @@ export default function WaveformParamEditor({
                         valueToString={(val: number) => val.toString()}
                         textValidator={(text: string) => {
                             let newNumPulses = parseFloat(text);
-                            if (
-                                Number.isNaN(newNumPulses) ||
-                                newNumPulses <= 0
-                            ) {
+                            if (Number.isNaN(newNumPulses)) {
                                 console.log(
                                     `Invalid input number of pulses: ${text}. ` +
                                         "Reset to original value."
                                 );
-                                newNumPulses = waveform.numPulses;
+                                return undefined;
+                            }
+
+                            if (!Number.isInteger(newNumPulses)) {
+                                console.log(
+                                    `Number of pulses must be an integer. ` +
+                                        "Round to nearest integer."
+                                );
+                                newNumPulses = Math.round(newNumPulses);
+                            }
+
+                            if (newNumPulses <= 0) {
+                                console.log(
+                                    "Pulse width must be greater than 0. Reset to original value."
+                                );
+                                return undefined;
                             }
 
                             return newNumPulses;
