@@ -2,7 +2,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { pickerStyles } from "@/styles/pickerStyles";
 import Waveform from "@/utils/waveform";
 import { useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import MutuallyExcPicker from "../MutuallyExcPicker";
 import { ValidateTextInput } from "../ValidateTextInput";
 
@@ -21,17 +21,13 @@ export default function WaveformParamEditor({
     const [pulseWidth, setPulseWidth] = useState(waveform.pulseWidth);
 
     // states for bandWidth
-    const [bandWidthStr, setBandWidthStr] = useState(
-        waveform.bandWidth.toString()
-    );
+    const [bandWidth, setBandWidth] = useState(waveform.bandWidth);
 
     // states for prf
-    const [prfStr, setPrfStr] = useState(waveform.prf.toString());
+    const [prf, setPrf] = useState(waveform.prf);
 
     // states for numPulses
-    const [numPulsesStr, setNumPulsesStr] = useState(
-        waveform.numPulses.toString()
-    );
+    const [numPulses, setNumPulses] = useState(waveform.numPulses);
 
     // states for mutually exclusive picker group
     const [openId, setOpenId] = useState<string | null>(null);
@@ -124,16 +120,15 @@ export default function WaveformParamEditor({
                     <ThemedText type="defaultSemiBold">Band width</ThemedText>
                 </View>
                 <View style={styles.edit}>
-                    <TextInput
+                    <ValidateTextInput
                         style={styles.input}
-                        placeholder={`${waveform.bandWidth}`}
-                        value={
-                            waveform.modulation != "simple" ? bandWidthStr : "0"
+                        parsedValue={
+                            waveform.modulation != "simple" ? bandWidth : 0
                         }
+                        setParsedValue={setBandWidth}
                         editable={waveform.modulation != "simple"}
-                        onChangeText={(text) => setBandWidthStr(text)}
-                        onEndEditing={(e) => {
-                            const text = e.nativeEvent.text;
+                        valueToString={(val: number) => val.toString()}
+                        textValidator={(text: string) => {
                             let newBandWidth = parseFloat(text);
                             if (
                                 Number.isNaN(newBandWidth) ||
@@ -146,14 +141,15 @@ export default function WaveformParamEditor({
                                 newBandWidth = waveform.bandWidth;
                             }
 
-                            setBandWidthStr(newBandWidth.toString());
-                            if (newBandWidth != waveform.bandWidth) {
-                                updateWaveform((prev) => {
-                                    const updated = prev.copy();
-                                    updated.bandWidth = newBandWidth;
-                                    return updated;
-                                });
-                            }
+                            return newBandWidth;
+                        }}
+                        placeholder={`${waveform.bandWidth}`}
+                        onValidatedValueSet={(newBandWidth) => {
+                            updateWaveform((prev) => {
+                                const updated = prev.copy();
+                                updated.bandWidth = newBandWidth;
+                                return updated;
+                            });
                         }}
                     />
                 </View>
@@ -163,13 +159,13 @@ export default function WaveformParamEditor({
                     <ThemedText type="defaultSemiBold">PRF</ThemedText>
                 </View>
                 <View style={styles.edit}>
-                    <TextInput
+                    <ValidateTextInput
                         style={styles.input}
-                        placeholder={`${waveform.prf}`}
-                        value={prfStr}
-                        onChangeText={(text) => setPrfStr(text)}
-                        onEndEditing={(e) => {
-                            let newPrf = parseFloat(e.nativeEvent.text);
+                        parsedValue={prf}
+                        setParsedValue={setPrf}
+                        valueToString={(val: number) => val.toString()}
+                        textValidator={(text: string) => {
+                            let newPrf = parseFloat(text);
                             if (Number.isNaN(newPrf) || newPrf <= 0) {
                                 console.log(
                                     "Invalid input PRF. Reset to original value."
@@ -186,14 +182,14 @@ export default function WaveformParamEditor({
                                 newPrf = 1 / waveform.pulseWidth;
                             }
 
-                            setPrfStr(newPrf.toString());
-                            if (newPrf != waveform.prf) {
-                                updateWaveform((prev) => {
-                                    const updated = prev.copy();
-                                    updated.prf = newPrf;
-                                    return updated;
-                                });
-                            }
+                            return newPrf;
+                        }}
+                        onValidatedValueSet={(newPrf) => {
+                            updateWaveform((prev) => {
+                                const updated = prev.copy();
+                                updated.prf = newPrf;
+                                return updated;
+                            });
                         }}
                     />
                 </View>
@@ -205,13 +201,12 @@ export default function WaveformParamEditor({
                     </ThemedText>
                 </View>
                 <View style={styles.edit}>
-                    <TextInput
+                    <ValidateTextInput
                         style={styles.input}
-                        placeholder={`${waveform.numPulses}`}
-                        value={numPulsesStr}
-                        onChangeText={(text) => setNumPulsesStr(text)}
-                        onEndEditing={(e) => {
-                            const text = e.nativeEvent.text;
+                        parsedValue={numPulses}
+                        setParsedValue={setNumPulses}
+                        valueToString={(val: number) => val.toString()}
+                        textValidator={(text: string) => {
                             let newNumPulses = parseFloat(text);
                             if (
                                 Number.isNaN(newNumPulses) ||
@@ -224,14 +219,14 @@ export default function WaveformParamEditor({
                                 newNumPulses = waveform.numPulses;
                             }
 
-                            setNumPulsesStr(newNumPulses.toString());
-                            if (newNumPulses != waveform.numPulses) {
-                                updateWaveform((prev) => {
-                                    const updated = prev.copy();
-                                    updated.numPulses = newNumPulses;
-                                    return updated;
-                                });
-                            }
+                            return newNumPulses;
+                        }}
+                        onValidatedValueSet={(newNumPulses) => {
+                            updateWaveform((prev) => {
+                                const updated = prev.copy();
+                                updated.numPulses = newNumPulses;
+                                return updated;
+                            });
                         }}
                     />
                 </View>
