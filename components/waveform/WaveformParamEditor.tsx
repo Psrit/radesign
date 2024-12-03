@@ -32,6 +32,9 @@ export default function WaveformParamEditor({
     // states for numPulses
     const [numPulses, setNumPulses] = useState(waveform.numPulses);
 
+    // states for sampling frequency
+    const [fSample, setFSample] = useState(waveform.fSample);
+
     // states for mutually exclusive picker group
     const [openId, setOpenId] = useState<string | null>(null);
 
@@ -278,6 +281,47 @@ export default function WaveformParamEditor({
                             updateWaveform((prev) => {
                                 const updated = prev.copy();
                                 updated.numPulses = newNumPulses;
+                                return updated;
+                            });
+                        }}
+                    />
+                </View>
+            </View>
+            <View style={styles.row}>
+                <View style={styles.label}>
+                    <ThemedText type="defaultSemiBold">
+                        Sampling rate
+                    </ThemedText>
+                </View>
+                <View style={styles.edit}>
+                    <ValidateTextInput
+                        style={styles.input}
+                        parsedValue={fSample}
+                        setParsedValue={setFSample}
+                        valueToString={(val: number) => val.toString()}
+                        textValidator={(text: string) => {
+                            let newFSample = parseFloat(text);
+                            if (Number.isNaN(newFSample)) {
+                                console.log(
+                                    `Invalid input sampling rate: ${text}. ` +
+                                        "Reset to original value."
+                                );
+                                return undefined;
+                            }
+
+                            if (newFSample <= 0) {
+                                console.log(
+                                    "Sampling rate must be greater than 0. Reset to original value."
+                                );
+                                return undefined;
+                            }
+
+                            return newFSample;
+                        }}
+                        onValidatedValueSet={(newFSample) => {
+                            updateWaveform((prev) => {
+                                const updated = prev.copy();
+                                updated.fSample = newFSample;
                                 return updated;
                             });
                         }}
