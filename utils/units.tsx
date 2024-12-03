@@ -3,6 +3,14 @@ export type RangeUnit = "m" | "km";
 export const SpeedUnitList: SpeedUnit[] = ["m/s", "km/s", "km/h"];
 export const RangeUnitList: RangeUnit[] = ["m", "km"];
 
+export function isSpeedUnit(unit: string): unit is SpeedUnit {
+    return SpeedUnitList.includes(unit as SpeedUnit);
+}
+
+export function isRangeUnit(unit: string): unit is RangeUnit {
+    return RangeUnitList.includes(unit as RangeUnit);
+}
+
 export function speedToUnit(speed: number, unit: SpeedUnit) {
     switch (unit) {
         case "m/s":

@@ -1,6 +1,8 @@
 import { ThemedText } from "@/components/ThemedText";
 import { pickerStyles } from "@/styles/pickerStyles";
 import {
+    isRangeUnit,
+    isSpeedUnit,
     rangeToUnit,
     RangeUnit,
     RangeUnitList,
@@ -9,7 +11,7 @@ import {
     SpeedUnitList
 } from "@/utils/units";
 import Waveform from "@/utils/waveform";
-import { useEffect, useState } from "react";
+import { Dispatch, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ItemType } from "react-native-dropdown-picker";
 import MutuallyExcPicker from "../MutuallyExcPicker";
@@ -22,7 +24,6 @@ export default function WaveformPropertiesDisp({
     // states for rangeRes
     const [rangeResVal, setRangeResVal] = useState<number>(waveform.rangeRes);
     const [rangeResUnit, setRangeResUnit] = useState<RangeUnit>("m");
-    const [rangeResUnitPickerOpen, setRangeResUnitPickerOpen] = useState(false);
 
     // states for rangeGateSpacing
     const [rangeGateSpacingVal, setRangeGateSpacingVal] = useState<number>(
@@ -30,8 +31,6 @@ export default function WaveformPropertiesDisp({
     );
     const [rangeGateSpacingUnit, setRangeGateSpacingUnit] =
         useState<RangeUnit>("m");
-    const [rangeGateSpacingUnitPickerOpen, setRangeGateSpacingUnitPickerOpen] =
-        useState(false);
 
     // states for rangeUnambiguous
     const [rangeUnambiguousVal, setRangeUnambiguousVal] = useState<number>(
@@ -39,13 +38,10 @@ export default function WaveformPropertiesDisp({
     );
     const [rangeUnambiguousUnit, setRangeUnambiguousUnit] =
         useState<RangeUnit>("m");
-    const [rangeUnambiguousUnitPickerOpen, setRangeUnambiguousUnitPickerOpen] =
-        useState(false);
 
     // states for speedRes
     const [speedResVal, setSpeedResVal] = useState<number>(waveform.speedRes);
     const [speedResUnit, setSpeedResUnit] = useState<SpeedUnit>("m/s");
-    const [speedResUnitPickerOpen, setSpeedResUnitPickerOpen] = useState(false);
 
     // states for speedUnambiguous
     const [speedUnambiguousVal, setSpeedUnambiguousVal] = useState<number>(
@@ -53,32 +49,24 @@ export default function WaveformPropertiesDisp({
     );
     const [speedUnambiguousUnit, setSpeedUnambiguousUnit] =
         useState<SpeedUnit>("m/s");
-    const [speedUnambiguousUnitPickerOpen, setSpeedUnambiguousUnitPickerOpen] =
-        useState(false);
 
-    const reprs: Array<
-        [
-            string,
-            string,
-            number,
-            (val: number) => void,
-            RangeUnit | SpeedUnit | "",
-            (val: RangeUnit & SpeedUnit & "") => void,
-            boolean,
-            (val: boolean) => void,
-            "range" | "speed" | ""
-        ]
-    > = [
+    type QuantityRepr<TUnit> = [
+        string,
+        string,
+        number,
+        (val: number) => void,
+        TUnit,
+        (val: TUnit) => void
+    ];
+
+    const reprs: Array<QuantityRepr<RangeUnit | SpeedUnit>> = [
         [
             "Range resolution",
             "rangeRes",
             rangeResVal,
             setRangeResVal,
             rangeResUnit,
-            setRangeResUnit,
-            rangeResUnitPickerOpen,
-            setRangeResUnitPickerOpen,
-            "range"
+            setRangeResUnit as any
         ],
         [
             "Range gate spacing",
@@ -86,10 +74,7 @@ export default function WaveformPropertiesDisp({
             rangeGateSpacingVal,
             setRangeGateSpacingVal,
             rangeGateSpacingUnit,
-            setRangeGateSpacingUnit,
-            rangeGateSpacingUnitPickerOpen,
-            setRangeGateSpacingUnitPickerOpen,
-            "range"
+            setRangeGateSpacingUnit as any
         ],
         [
             "Unambiguous range",
@@ -97,10 +82,7 @@ export default function WaveformPropertiesDisp({
             rangeUnambiguousVal,
             setRangeUnambiguousVal,
             rangeUnambiguousUnit,
-            setRangeUnambiguousUnit,
-            rangeUnambiguousUnitPickerOpen,
-            setRangeUnambiguousUnitPickerOpen,
-            "range"
+            setRangeUnambiguousUnit as any
         ],
         [
             "Speed resolution",
@@ -108,10 +90,7 @@ export default function WaveformPropertiesDisp({
             speedResVal,
             setSpeedResVal,
             speedResUnit,
-            setSpeedResUnit,
-            speedResUnitPickerOpen,
-            setSpeedResUnitPickerOpen,
-            "speed"
+            setSpeedResUnit as any
         ],
         [
             "Unambiguous speed",
@@ -119,10 +98,7 @@ export default function WaveformPropertiesDisp({
             speedUnambiguousVal,
             setSpeedUnambiguousVal,
             speedUnambiguousUnit,
-            setSpeedUnambiguousUnit,
-            speedUnambiguousUnitPickerOpen,
-            setSpeedUnambiguousUnitPickerOpen,
-            "speed"
+            setSpeedUnambiguousUnit as any
         ]
     ];
 
@@ -138,13 +114,10 @@ export default function WaveformPropertiesDisp({
                 valState,
                 setValState,
                 unitState,
-                setUnitState,
-                openState,
-                setOpenState,
-                unitType
+                setUnitState
             ] = reprs[i];
             const unitConverter: (val: number, unit: any) => number =
-                unitType == "range" ? rangeToUnit : speedToUnit;
+                isRangeUnit(unitState) ? rangeToUnit : speedToUnit;
             setValState(
                 unitConverter(
                     Reflect.get(waveform, propName as string),
@@ -164,41 +137,39 @@ export default function WaveformPropertiesDisp({
                         valState,
                         setValState,
                         unitState,
-                        setUnitState,
-                        openState,
-                        setOpenState,
-                        unitType
+                        setUnitState
                     ],
                     index
                 ) => {
-                    let unitItems:
-                        | Array<{
-                              label: RangeUnit;
-                              value: RangeUnit;
-                          }>
-                        | Array<{
-                              label: SpeedUnit;
-                              value: SpeedUnit;
-                          }> = [];
-                    let unitConverter: (val: number, unit: any) => number;
-                    if (unitType == "range") {
+                    let unitItems: Array<ItemType<RangeUnit | SpeedUnit>> = [];
+                    let unitConverter:
+                        | ((val: number, unit: any) => number)
+                        | undefined = undefined;
+                    if (isRangeUnit(unitState)) {
                         unitItems = RangeUnitList.map((unit) => ({
                             label: unit,
                             value: unit
                         }));
                         unitConverter = rangeToUnit;
-                    } else if (unitType == "speed") {
+                    } else if (isSpeedUnit(unitState)) {
                         unitItems = SpeedUnitList.map((unit) => ({
                             label: unit,
                             value: unit
                         }));
                         unitConverter = speedToUnit;
                     }
+
+                    const pickerId = `waveform.disp.${propName}Picker`;
                     return (
                         <View
                             style={[
                                 styles.row,
-                                { zIndex: 1000 * (reprs.length - index) }
+                                {
+                                    zIndex:
+                                        openId === pickerId
+                                            ? 9999
+                                            : 100 * (reprs.length - index)
+                                }
                             ]}
                             key={propName}
                         >
@@ -213,32 +184,40 @@ export default function WaveformPropertiesDisp({
                                         {valState.toFixed(3)}
                                     </ThemedText>
                                 </View>
-                                {unitType != "" && (
+                                {unitConverter && (
                                     <View style={styles.itemPickerView}>
                                         <MutuallyExcPicker
-                                            id={`waveform.disp.${propName}Picker`}
+                                            id={pickerId}
                                             openId={openId}
                                             setOpenId={setOpenId}
-                                            value={unitState as any}
-                                            setValue={setUnitState as any}
-                                            open={openState}
-                                            setOpen={setOpenState as any}
-                                            items={unitItems as any}
-                                            onSelectItem={
-                                                ((item: ItemType<string>) => {
-                                                    setValState(
-                                                        unitConverter(
-                                                            Reflect.get(
-                                                                waveform,
-                                                                propName as string
-                                                            ),
-                                                            item.value
-                                                        )
-                                                    );
-                                                }) as any
+                                            value={unitState}
+                                            setValue={
+                                                setUnitState as any as Dispatch<
+                                                    (
+                                                        val:
+                                                            | RangeUnit
+                                                            | SpeedUnit
+                                                    ) => RangeUnit | SpeedUnit
+                                                >
                                             }
+                                            items={unitItems}
+                                            onSelectItem={(
+                                                item: ItemType<
+                                                    RangeUnit | SpeedUnit
+                                                >
+                                            ) => {
+                                                setValState(
+                                                    unitConverter(
+                                                        Reflect.get(
+                                                            waveform,
+                                                            propName
+                                                        ),
+                                                        item.value
+                                                    )
+                                                );
+                                            }}
                                             {...pickerStyles}
-                                            dropDownDirection="BOTTOM" // TODO: fix the zIndex of dropdown of the bottom picker when this prop is "AUTO".
+                                            dropDownDirection="AUTO"
                                             listMode="SCROLLVIEW"
                                         />
                                     </View>

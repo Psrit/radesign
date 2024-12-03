@@ -3,6 +3,7 @@ import { pickerStyles } from "@/styles/pickerStyles";
 import Waveform from "@/utils/waveform";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { ItemType } from "react-native-dropdown-picker";
 import MutuallyExcPicker from "../MutuallyExcPicker";
 import { ValidateTextInput } from "../ValidateTextInput";
 
@@ -15,7 +16,9 @@ export default function WaveformParamEditor({
 }) {
     // states for modulation
     const [modulationStr, setModulationStr] = useState(waveform.modulation);
-    const [modulationPickerOpen, setModulationPickerOpen] = useState(false);
+
+    // states for carrier frequency
+    const [carrierFreq, setCarrierFreq] = useState(waveform.fCarrier);
 
     // states for pulseWidth
     const [pulseWidth, setPulseWidth] = useState(waveform.pulseWidth);
@@ -44,15 +47,13 @@ export default function WaveformParamEditor({
                         openId={openId}
                         setOpenId={setOpenId}
                         value={modulationStr}
-                        open={modulationPickerOpen}
                         items={[
                             { label: "Simple", value: "simple" },
                             { label: "LFM", value: "lfm" }
                         ]}
-                        setOpen={setModulationPickerOpen}
                         setValue={setModulationStr}
                         listMode="SCROLLVIEW"
-                        onSelectItem={(item) => {
+                        onSelectItem={(item: ItemType<"simple" | "lfm">) => {
                             if (
                                 item.value &&
                                 item.value !== waveform.modulation
@@ -65,6 +66,47 @@ export default function WaveformParamEditor({
                             }
                         }}
                         {...pickerStyles}
+                    />
+                </View>
+            </View>
+            <View style={styles.row}>
+                <View style={styles.label}>
+                    <ThemedText type="defaultSemiBold">
+                        Carrier frequency
+                    </ThemedText>
+                </View>
+                <View style={styles.edit}>
+                    <ValidateTextInput
+                        style={styles.input}
+                        parsedValue={carrierFreq}
+                        setParsedValue={setCarrierFreq}
+                        valueToString={(val: number) => val.toString()}
+                        textValidator={(text: string) => {
+                            let newCarrierFreq = parseFloat(text);
+                            if (Number.isNaN(newCarrierFreq)) {
+                                console.log(
+                                    `Invalid input carrier frequency: ${text}. ` +
+                                        "Reset to original value."
+                                );
+                                return undefined;
+                            }
+
+                            if (newCarrierFreq <= 0) {
+                                console.log(
+                                    "Carrier frequency must be greater than 0. Reset to original value."
+                                );
+                                return undefined;
+                            }
+
+                            return newCarrierFreq;
+                        }}
+                        onValidatedValueSet={(newCarrierFreq) => {
+                            updateWaveform((prev) => {
+                                const updated = prev.copy();
+                                updated.fCarrier = newCarrierFreq;
+                                return updated;
+                            });
+                        }}
                     />
                 </View>
             </View>

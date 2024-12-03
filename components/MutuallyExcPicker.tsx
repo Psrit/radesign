@@ -4,6 +4,12 @@ import DropDownPicker, {
     ValueType
 } from "react-native-dropdown-picker";
 
+export type MutuallyExcPickerProps<T extends ValueType> = {
+    id: string;
+    openId: string | null;
+    setOpenId: Dispatch<SetStateAction<string | null>>;
+} & Omit<PropsWithoutRef<DropDownPickerProps<T>>, "open" | "setOpen">;
+
 /**
  * A mutually exclusive picker component.
  *
@@ -15,26 +21,28 @@ import DropDownPicker, {
  * reference:
  * https://github.com/hossein-zare/react-native-dropdown-picker/issues/502#issuecomment-1023712295.
  */
-export default function MutuallyExcPicker({
+export default function MutuallyExcPicker<T extends ValueType>({
     id,
     openId,
     setOpenId,
     ...props
-}: {
-    id: string;
-    openId: string | null;
-    setOpenId: Dispatch<SetStateAction<string | null>>;
-} & PropsWithoutRef<DropDownPickerProps<ValueType>>) {
+}: MutuallyExcPickerProps<T>) {
     //
-    const setOpen = (open: string | null) => {
+    const setOpen = (open: boolean) => {
         setOpenId(open ? id : null);
     };
 
     return (
         <DropDownPicker
-            {...props}
             open={openId === id}
-            setOpen={setOpen as any /* hack */}
+            setOpen={
+                setOpen as any as Dispatch<
+                    (prev: boolean) => boolean
+                > /* hack */
+            }
+            {
+                ...(props as any) /* hack */
+            }
         />
     );
 }
