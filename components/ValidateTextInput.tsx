@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction, useState } from "react";
+import { Dispatch, SetStateAction, useEffect, useState } from "react";
 import {
     NativeSyntheticEvent,
     Platform,
@@ -38,6 +38,11 @@ export function ValidateTextInput<T>({
     ...props
 }: ValidateTextInputProps<T>) {
     const [text, setText] = useState(valueToString(parsedValue));
+
+    useEffect(() => {
+        setText(valueToString(parsedValue));
+    }, [parsedValue]);
+
     const handleTextSubmit = (
         event: NativeSyntheticEvent<TextInputEndEditingEventData>
     ) => {

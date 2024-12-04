@@ -1,52 +1,88 @@
 import { ThemedText } from "@/components/ThemedText";
 import { pickerStyles } from "@/styles/pickerStyles";
+import {
+    freqFromUnit,
+    freqToUnit,
+    FreqUnit,
+    FreqUnitList,
+    timeFromUnit,
+    timeToUnit,
+    TimeUnit,
+    TimeUnitList
+} from "@/utils/units";
 import Waveform from "@/utils/waveform";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, ViewStyle } from "react-native";
 import { ItemType } from "react-native-dropdown-picker";
 import MutuallyExcPicker from "../MutuallyExcPicker";
 import { ValidateTextInput } from "../ValidateTextInput";
 
 export default function WaveformParamEditor({
     waveform,
-    updateWaveform
+    updateWaveform,
+    containerStyle
 }: {
     waveform: Waveform;
     updateWaveform: (waveform: (prev: Waveform) => Waveform) => void;
+    containerStyle?: ViewStyle;
 }) {
     // states for modulation
     const [modulationStr, setModulationStr] = useState(waveform.modulation);
+    const modulationPickerId = "waveform.editor.modulationPicker";
 
     // states for carrier frequency
-    const [carrierFreq, setCarrierFreq] = useState(waveform.fCarrier);
+    const [carrierFreqUnit, setCarrierFreqUnit] = useState<FreqUnit>("MHz");
+    const [carrierFreq, setCarrierFreq] = useState(
+        freqToUnit(waveform.fCarrier, carrierFreqUnit)
+    );
+    const carrierFreqUnitPickerId = "waveform.editor.carrierFreqUnitPicker";
 
     // states for pulseWidth
-    const [pulseWidth, setPulseWidth] = useState(waveform.pulseWidth);
+    const [pulseWidthUnit, setPulseWidthUnit] = useState<TimeUnit>("us");
+    const [pulseWidth, setPulseWidth] = useState(
+        timeToUnit(waveform.pulseWidth, pulseWidthUnit)
+    );
+    const pulseWidthUnitPickerId = "waveform.editor.pulseWidthUnitPicker";
 
     // states for bandWidth
-    const [bandWidth, setBandWidth] = useState(waveform.bandWidth);
+    const [bandWidthUnit, setBandWidthUnit] = useState<FreqUnit>("MHz");
+    const [bandWidth, setBandWidth] = useState(
+        freqToUnit(waveform.bandWidth, bandWidthUnit)
+    );
+    const bandWidthUnitPickerId = "waveform.editor.bandWidthUnitPicker";
 
     // states for prf
-    const [prf, setPrf] = useState(waveform.prf);
+    const [prfUnit, setPrfUnit] = useState<FreqUnit>("MHz");
+    const [prf, setPrf] = useState(freqToUnit(waveform.prf, prfUnit));
+    const prfUnitPickerId = "waveform.editor.prfUnitPicker";
 
     // states for numPulses
     const [numPulses, setNumPulses] = useState(waveform.numPulses);
 
     // states for sampling frequency
-    const [fSample, setFSample] = useState(waveform.fSample);
+    const [fSampleUnit, setFSampleUnit] = useState<FreqUnit>("MHz");
+    const [fSample, setFSample] = useState(
+        freqToUnit(waveform.fSample, fSampleUnit)
+    );
+    const fSampleUnitPickerId = "waveform.editor.fSampleUnitPicker";
 
     // states for mutually exclusive picker group
     const [openId, setOpenId] = useState<string | null>(null);
 
     return (
-        <View style={styles.container}>
-            <View style={[styles.row, { zIndex: 20 }]}>
+        <View style={[styles.container, containerStyle]}>
+            <View
+                style={[
+                    styles.row,
+                    { zIndex: openId === modulationPickerId ? 9999 : 5000 }
+                ]}
+            >
                 <View style={styles.label}>
                     <ThemedText type="defaultSemiBold">Modulation</ThemedText>
                 </View>
                 <View style={styles.edit}>
                     <MutuallyExcPicker
-                        id="waveform.editor.modulationPicker"
+                        id={modulationPickerId}
                         openId={openId}
                         setOpenId={setOpenId}
                         value={modulationStr}
@@ -72,170 +108,292 @@ export default function WaveformParamEditor({
                     />
                 </View>
             </View>
-            <View style={styles.row}>
+            <View
+                style={[
+                    styles.row,
+                    { zIndex: openId === carrierFreqUnitPickerId ? 9999 : 4000 }
+                ]}
+            >
                 <View style={styles.label}>
                     <ThemedText type="defaultSemiBold">
                         Carrier frequency
                     </ThemedText>
                 </View>
                 <View style={styles.edit}>
-                    <ValidateTextInput
-                        style={styles.input}
-                        parsedValue={carrierFreq}
-                        setParsedValue={setCarrierFreq}
-                        valueToString={(val: number) => val.toString()}
-                        textValidator={(text: string) => {
-                            let newCarrierFreq = parseFloat(text);
-                            if (Number.isNaN(newCarrierFreq)) {
-                                console.log(
-                                    `Invalid input carrier frequency: ${text}. ` +
-                                        "Reset to original value."
-                                );
-                                return undefined;
-                            }
+                    <View style={styles.inputView}>
+                        <ValidateTextInput
+                            style={styles.input}
+                            parsedValue={carrierFreq}
+                            setParsedValue={setCarrierFreq}
+                            valueToString={(val: number) => val.toString()}
+                            textValidator={(text: string) => {
+                                let newCarrierFreq = parseFloat(text);
+                                if (Number.isNaN(newCarrierFreq)) {
+                                    console.log(
+                                        `Invalid input carrier frequency: ${text}. ` +
+                                            "Reset to original value."
+                                    );
+                                    return undefined;
+                                }
 
-                            if (newCarrierFreq <= 0) {
-                                console.log(
-                                    "Carrier frequency must be greater than 0. Reset to original value."
-                                );
-                                return undefined;
-                            }
+                                if (newCarrierFreq <= 0) {
+                                    console.log(
+                                        "Carrier frequency must be greater than 0. Reset to original value."
+                                    );
+                                    return undefined;
+                                }
 
-                            return newCarrierFreq;
-                        }}
-                        onValidatedValueSet={(newCarrierFreq) => {
-                            updateWaveform((prev) => {
-                                const updated = prev.copy();
-                                updated.fCarrier = newCarrierFreq;
-                                return updated;
-                            });
-                        }}
-                    />
+                                return newCarrierFreq;
+                            }}
+                            onValidatedValueSet={(newCarrierFreq) => {
+                                updateWaveform((prev) => {
+                                    const updated = prev.copy();
+                                    updated.fCarrier = freqFromUnit(
+                                        newCarrierFreq,
+                                        carrierFreqUnit
+                                    );
+                                    return updated;
+                                });
+                            }}
+                        />
+                    </View>
+                    <View style={styles.pickerView}>
+                        <MutuallyExcPicker
+                            id={carrierFreqUnitPickerId}
+                            openId={openId}
+                            setOpenId={setOpenId}
+                            value={carrierFreqUnit}
+                            setValue={setCarrierFreqUnit}
+                            items={FreqUnitList.map((unit) => ({
+                                label: unit,
+                                value: unit
+                            }))}
+                            onSelectItem={(item: ItemType<FreqUnit>) => {
+                                setCarrierFreq(
+                                    freqToUnit(waveform.fCarrier, item.value!)
+                                );
+                            }}
+                            listMode="SCROLLVIEW"
+                            {...pickerStyles}
+                        />
+                    </View>
                 </View>
             </View>
-            <View style={styles.row}>
+            <View
+                style={[
+                    styles.row,
+                    { zIndex: openId === pulseWidthUnitPickerId ? 9999 : 3000 }
+                ]}
+            >
                 <View style={styles.label}>
                     <ThemedText type="defaultSemiBold">Pulse width</ThemedText>
                 </View>
                 <View style={styles.edit}>
-                    <ValidateTextInput
-                        style={styles.input}
-                        parsedValue={pulseWidth}
-                        setParsedValue={setPulseWidth}
-                        valueToString={(val: number) => val.toString()}
-                        textValidator={(text: string) => {
-                            let newPulseWidth = parseFloat(text);
-                            if (Number.isNaN(newPulseWidth)) {
-                                console.log(
-                                    `Invalid input pulse width: ${text}. ` +
-                                        "Reset to original value."
-                                );
-                                return undefined;
-                            }
+                    <View style={styles.inputView}>
+                        <ValidateTextInput
+                            style={styles.input}
+                            parsedValue={pulseWidth}
+                            setParsedValue={setPulseWidth}
+                            valueToString={(val: number) => val.toString()}
+                            textValidator={(text: string) => {
+                                let newPulseWidth = parseFloat(text);
+                                if (Number.isNaN(newPulseWidth)) {
+                                    console.log(
+                                        `Invalid input pulse width: ${text}. ` +
+                                            "Reset to original value."
+                                    );
+                                    return undefined;
+                                }
 
-                            if (newPulseWidth <= 0) {
-                                console.log(
-                                    "Pulse width must be greater than 0. Reset to original value."
-                                );
-                                return undefined;
-                            }
+                                if (newPulseWidth <= 0) {
+                                    console.log(
+                                        "Pulse width must be greater than 0. Reset to original value."
+                                    );
+                                    return undefined;
+                                }
 
-                            if (newPulseWidth > waveform.pri) {
-                                console.log(
-                                    `Pulse width can not exceed PRI (${waveform.pri}). ` +
-                                        "Set to PRI."
+                                const priVal = timeToUnit(
+                                    waveform.pri,
+                                    pulseWidthUnit
                                 );
-                                newPulseWidth = waveform.pri;
-                            }
+                                if (newPulseWidth > priVal) {
+                                    console.log(
+                                        `Pulse width can not exceed PRI (${priVal} ${pulseWidthUnit}). ` +
+                                            "Set to PRI."
+                                    );
+                                    newPulseWidth = priVal;
+                                }
 
-                            return newPulseWidth;
-                        }}
-                        onValidatedValueSet={(newPulseWidth) => {
-                            updateWaveform((prev) => {
-                                const updated = prev.copy();
-                                updated.pulseWidth = newPulseWidth;
-                                return updated;
-                            });
-                        }}
-                    />
+                                return newPulseWidth;
+                            }}
+                            onValidatedValueSet={(newPulseWidth) => {
+                                updateWaveform((prev) => {
+                                    const updated = prev.copy();
+                                    updated.pulseWidth = timeFromUnit(
+                                        newPulseWidth,
+                                        pulseWidthUnit
+                                    );
+                                    return updated;
+                                });
+                            }}
+                        />
+                    </View>
+                    <View style={styles.pickerView}>
+                        <MutuallyExcPicker
+                            id={pulseWidthUnitPickerId}
+                            openId={openId}
+                            setOpenId={setOpenId}
+                            value={pulseWidthUnit}
+                            setValue={setPulseWidthUnit}
+                            items={TimeUnitList.map((unit) => ({
+                                label: unit,
+                                value: unit
+                            }))}
+                            onSelectItem={(item: ItemType<TimeUnit>) => {
+                                setPulseWidth(
+                                    timeToUnit(waveform.pulseWidth, item.value!)
+                                );
+                            }}
+                            listMode="SCROLLVIEW"
+                            {...pickerStyles}
+                        />
+                    </View>
                 </View>
             </View>
-            <View style={styles.row}>
+            <View
+                style={[
+                    styles.row,
+                    { zIndex: openId === bandWidthUnitPickerId ? 9999 : 3000 }
+                ]}
+            >
                 <View style={styles.label}>
                     <ThemedText type="defaultSemiBold">Band width</ThemedText>
                 </View>
                 <View style={styles.edit}>
-                    <ValidateTextInput
-                        style={styles.input}
-                        parsedValue={waveform.bandWidth}
-                        setParsedValue={setBandWidth}
-                        editable={waveform.modulation != "simple"}
-                        valueToString={(val: number) => val.toString()}
-                        textValidator={(text: string) => {
-                            let newBandWidth = parseFloat(text);
-                            if (
-                                Number.isNaN(newBandWidth) ||
-                                newBandWidth <= 0
-                            ) {
-                                console.log(
-                                    `Invalid input band width: ${text}. ` +
-                                        "Reset to original value."
-                                );
-                                return undefined;
-                            }
+                    <View style={styles.inputView}>
+                        <ValidateTextInput
+                            style={styles.input}
+                            parsedValue={bandWidth}
+                            setParsedValue={setBandWidth}
+                            editable={waveform.modulation != "simple"}
+                            valueToString={(val: number) => val.toString()}
+                            textValidator={(text: string) => {
+                                let newBandWidth = parseFloat(text);
+                                if (
+                                    Number.isNaN(newBandWidth) ||
+                                    newBandWidth <= 0
+                                ) {
+                                    console.log(
+                                        `Invalid input band width: ${text}. ` +
+                                            "Reset to original value."
+                                    );
+                                    return undefined;
+                                }
 
-                            return newBandWidth;
-                        }}
-                        placeholder={`${waveform.bandWidth}`}
-                        onValidatedValueSet={(newBandWidth) => {
-                            updateWaveform((prev) => {
-                                const updated = prev.copy();
-                                updated.bandWidth = newBandWidth;
-                                return updated;
-                            });
-                        }}
-                    />
+                                return newBandWidth;
+                            }}
+                            onValidatedValueSet={(newBandWidth) => {
+                                updateWaveform((prev) => {
+                                    const updated = prev.copy();
+                                    updated.bandWidth = freqFromUnit(
+                                        newBandWidth,
+                                        bandWidthUnit
+                                    );
+                                    return updated;
+                                });
+                            }}
+                        />
+                    </View>
+                    <View style={styles.pickerView}>
+                        <MutuallyExcPicker
+                            id={bandWidthUnitPickerId}
+                            openId={openId}
+                            setOpenId={setOpenId}
+                            value={bandWidthUnit}
+                            setValue={setBandWidthUnit}
+                            items={FreqUnitList.map((unit) => ({
+                                label: unit,
+                                value: unit
+                            }))}
+                            onSelectItem={(item: ItemType<FreqUnit>) => {
+                                setBandWidth(
+                                    freqToUnit(waveform.bandWidth, item.value!)
+                                );
+                            }}
+                            listMode="SCROLLVIEW"
+                            {...pickerStyles}
+                        />
+                    </View>
                 </View>
             </View>
-            <View style={styles.row}>
+            <View
+                style={[
+                    styles.row,
+                    { zIndex: openId === prfUnitPickerId ? 9999 : 2000 }
+                ]}
+            >
                 <View style={styles.label}>
                     <ThemedText type="defaultSemiBold">PRF</ThemedText>
                 </View>
                 <View style={styles.edit}>
-                    <ValidateTextInput
-                        style={styles.input}
-                        parsedValue={prf}
-                        setParsedValue={setPrf}
-                        valueToString={(val: number) => val.toString()}
-                        textValidator={(text: string) => {
-                            let newPrf = parseFloat(text);
-                            if (Number.isNaN(newPrf) || newPrf <= 0) {
-                                console.log(
-                                    `Invalid input PRF: ${text}. ` +
-                                        "Reset to original value."
-                                );
-                                return undefined;
-                            }
+                    <View style={styles.inputView}>
+                        <ValidateTextInput
+                            style={styles.input}
+                            parsedValue={prf}
+                            setParsedValue={setPrf}
+                            valueToString={(val: number) => val.toString()}
+                            textValidator={(text: string) => {
+                                let newPrf = parseFloat(text);
+                                if (Number.isNaN(newPrf) || newPrf <= 0) {
+                                    console.log(
+                                        `Invalid input PRF: ${text}. ` +
+                                            "Reset to original value."
+                                    );
+                                    return undefined;
+                                }
 
-                            if (1 / newPrf < waveform.pulseWidth) {
-                                console.log(
-                                    `PRF is too big, which can not exceed 1 / pulse-width ` +
-                                        `(${1 / waveform.pulseWidth} Hz). ` +
-                                        "Set to 1 / pulse-width."
+                                const maxPrfVal = freqToUnit(
+                                    1 / waveform.pulseWidth,
+                                    prfUnit
                                 );
-                                newPrf = 1 / waveform.pulseWidth;
-                            }
+                                if (maxPrfVal < newPrf) {
+                                    console.log(
+                                        `PRF is too big, which can not exceed 1 / pulse-width ` +
+                                            `(${maxPrfVal} ${prfUnit}). ` +
+                                            "Set to 1 / pulse-width."
+                                    );
+                                    newPrf = maxPrfVal;
+                                }
 
-                            return newPrf;
-                        }}
-                        onValidatedValueSet={(newPrf) => {
-                            updateWaveform((prev) => {
-                                const updated = prev.copy();
-                                updated.prf = newPrf;
-                                return updated;
-                            });
-                        }}
-                    />
+                                return newPrf;
+                            }}
+                            onValidatedValueSet={(newPrf) => {
+                                updateWaveform((prev) => {
+                                    const updated = prev.copy();
+                                    updated.prf = freqFromUnit(newPrf, prfUnit);
+                                    return updated;
+                                });
+                            }}
+                        />
+                    </View>
+                    <View style={styles.pickerView}>
+                        <MutuallyExcPicker
+                            id={prfUnitPickerId}
+                            openId={openId}
+                            setOpenId={setOpenId}
+                            value={prfUnit}
+                            setValue={setPrfUnit}
+                            items={FreqUnitList.map((unit) => ({
+                                label: unit,
+                                value: unit
+                            }))}
+                            onSelectItem={(item: ItemType<FreqUnit>) => {
+                                setPrf(freqToUnit(waveform.prf, item.value!));
+                            }}
+                            listMode="SCROLLVIEW"
+                            {...pickerStyles}
+                        />
+                    </View>
                 </View>
             </View>
             <View style={styles.row}>
@@ -287,45 +445,75 @@ export default function WaveformParamEditor({
                     />
                 </View>
             </View>
-            <View style={styles.row}>
+            <View
+                style={[
+                    styles.row,
+                    { zIndex: openId === fSampleUnitPickerId ? 9999 : 1000 }
+                ]}
+            >
                 <View style={styles.label}>
                     <ThemedText type="defaultSemiBold">
                         Sampling rate
                     </ThemedText>
                 </View>
                 <View style={styles.edit}>
-                    <ValidateTextInput
-                        style={styles.input}
-                        parsedValue={fSample}
-                        setParsedValue={setFSample}
-                        valueToString={(val: number) => val.toString()}
-                        textValidator={(text: string) => {
-                            let newFSample = parseFloat(text);
-                            if (Number.isNaN(newFSample)) {
-                                console.log(
-                                    `Invalid input sampling rate: ${text}. ` +
-                                        "Reset to original value."
-                                );
-                                return undefined;
-                            }
+                    <View style={styles.inputView}>
+                        <ValidateTextInput
+                            style={styles.input}
+                            parsedValue={fSample}
+                            setParsedValue={setFSample}
+                            valueToString={(val: number) => val.toString()}
+                            textValidator={(text: string) => {
+                                let newFSample = parseFloat(text);
+                                if (Number.isNaN(newFSample)) {
+                                    console.log(
+                                        `Invalid input sampling rate: ${text}. ` +
+                                            "Reset to original value."
+                                    );
+                                    return undefined;
+                                }
 
-                            if (newFSample <= 0) {
-                                console.log(
-                                    "Sampling rate must be greater than 0. Reset to original value."
-                                );
-                                return undefined;
-                            }
+                                if (newFSample <= 0) {
+                                    console.log(
+                                        "Sampling rate must be greater than 0. Reset to original value."
+                                    );
+                                    return undefined;
+                                }
 
-                            return newFSample;
-                        }}
-                        onValidatedValueSet={(newFSample) => {
-                            updateWaveform((prev) => {
-                                const updated = prev.copy();
-                                updated.fSample = newFSample;
-                                return updated;
-                            });
-                        }}
-                    />
+                                return newFSample;
+                            }}
+                            onValidatedValueSet={(newFSample) => {
+                                updateWaveform((prev) => {
+                                    const updated = prev.copy();
+                                    updated.fSample = freqFromUnit(
+                                        newFSample,
+                                        fSampleUnit
+                                    );
+                                    return updated;
+                                });
+                            }}
+                        />
+                    </View>
+                    <View style={styles.pickerView}>
+                        <MutuallyExcPicker
+                            id={fSampleUnitPickerId}
+                            openId={openId}
+                            setOpenId={setOpenId}
+                            value={fSampleUnit}
+                            setValue={setFSampleUnit}
+                            items={FreqUnitList.map((unit) => ({
+                                label: unit,
+                                value: unit
+                            }))}
+                            onSelectItem={(item: ItemType<FreqUnit>) => {
+                                setFSample(
+                                    freqToUnit(waveform.fSample, item.value!)
+                                );
+                            }}
+                            listMode="SCROLLVIEW"
+                            {...pickerStyles}
+                        />
+                    </View>
                 </View>
             </View>
         </View>
@@ -348,13 +536,25 @@ const styles = StyleSheet.create({
         marginRight: 16
     },
     edit: {
-        flex: 1.5,
+        flex: 2,
+        flexDirection: "row",
         alignContent: "center"
+    },
+    inputView: {
+        flex: 2,
+        flexDirection: "row",
+        alignContent: "center",
+        marginRight: 16
     },
     input: {
         borderWidth: 1,
         borderColor: "#ccc",
         borderRadius: 4,
-        fontFamily: "interRegular"
+        fontFamily: "interRegular",
+        width: "100%"
+    },
+    pickerView: {
+        flex: 1.8,
+        alignContent: "center"
     }
 });

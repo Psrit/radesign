@@ -21,14 +21,16 @@ import {
 } from "@/utils/units";
 import Waveform from "@/utils/waveform";
 import { Dispatch, useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, ViewStyle } from "react-native";
 import { ItemType } from "react-native-dropdown-picker";
 import MutuallyExcPicker from "../MutuallyExcPicker";
 
 export default function WaveformPropertiesDisp({
-    waveform
+    waveform,
+    containerStyle
 }: {
     waveform: Waveform;
+    containerStyle?: ViewStyle;
 }) {
     // states for waveLength
     const [waveLengthVal, setWaveLengthVal] = useState<number>(
@@ -155,7 +157,7 @@ export default function WaveformPropertiesDisp({
     }, [waveform]);
 
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, containerStyle]}>
             {reprs.map(
                 (
                     [

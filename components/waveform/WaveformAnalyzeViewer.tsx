@@ -19,9 +19,13 @@ export default function WaveformAnalyzeViewer() {
             <WaveformParamEditor
                 waveform={waveform}
                 updateWaveform={setWaveform}
+                containerStyle={{ zIndex: 10 }}
             />
             <HorizontalDivider />
-            <WaveformPropertiesDisp waveform={waveform} />
+            <WaveformPropertiesDisp
+                waveform={waveform}
+                containerStyle={{ zIndex: 5 }}
+            />
         </Animated.ScrollView>
     );
 }
