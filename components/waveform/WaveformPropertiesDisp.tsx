@@ -284,7 +284,8 @@ const styles = StyleSheet.create({
     row: {
         flexDirection: "row",
         alignItems: "center",
-        marginBottom: 10
+        marginBottom: 8,
+        minHeight: 39
     },
     label: {
         flex: 1.2
