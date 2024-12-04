@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction, useCallback, useState } from "react";
+import { Dispatch, SetStateAction, useState } from "react";
 import {
     NativeSyntheticEvent,
     Platform,
@@ -38,25 +38,28 @@ export function ValidateTextInput<T>({
     ...props
 }: ValidateTextInputProps<T>) {
     const [text, setText] = useState(valueToString(parsedValue));
-    const handleTextSubmit = useCallback(
-        (event: NativeSyntheticEvent<TextInputEndEditingEventData>) => {
-            const newValue = textValidator(event.nativeEvent.text);
-            if (newValue === undefined) {
-                setText(valueToString(parsedValue));
-                return;
-            }
+    const handleTextSubmit = (
+        event: NativeSyntheticEvent<TextInputEndEditingEventData>
+    ) => {
+        const newValue = textValidator(event.nativeEvent.text);
+        if (newValue === undefined) {
+            setText(valueToString(parsedValue));
+            return;
+        }
 
-            console.debug(
-                `Validated value: ${newValue} (text format: ${valueToString(
-                    newValue
-                )})`
-            );
-            setText(valueToString(newValue));
-            setParsedValue(newValue);
-            onValidatedValueSet(newValue);
-        },
-        [parsedValue]
-    );
+        console.debug(
+            `Validated value: ${newValue} (text format: ${valueToString(
+                newValue
+            )})`
+        );
+        setText(valueToString(newValue));
+        setParsedValue(newValue);
+        onValidatedValueSet(newValue);
+    };
+    // Don't make this function a callback depending on partial variables (e.g.
+    // [parsedValue])!
+    // Otherwise it will only get updated when parsedValue changes, and even if
+    // textValidator changes it will remain using the cached version.
 
     return Platform.OS !== "web" ? (
         <TextInput

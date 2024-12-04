@@ -1,14 +1,23 @@
 import { ThemedText } from "@/components/ThemedText";
 import { pickerStyles } from "@/styles/pickerStyles";
 import {
+    freqToUnit,
+    FreqUnitList,
+    getUnitConverter,
+    isFreqUnit,
     isRangeUnit,
     isSpeedUnit,
+    isTimeUnit,
     rangeToUnit,
     RangeUnit,
     RangeUnitList,
     speedToUnit,
     SpeedUnit,
-    SpeedUnitList
+    SpeedUnitList,
+    timeToUnit,
+    TimeUnit,
+    TimeUnitList,
+    Unit
 } from "@/utils/units";
 import Waveform from "@/utils/waveform";
 import { Dispatch, useEffect, useState } from "react";
@@ -21,6 +30,16 @@ export default function WaveformPropertiesDisp({
 }: {
     waveform: Waveform;
 }) {
+    // states for waveLength
+    const [waveLengthVal, setWaveLengthVal] = useState<number>(
+        waveform.waveLength
+    );
+    const [waveLengthUnit, setWaveLengthUnit] = useState<RangeUnit>("m");
+
+    // states for PRI
+    const [priVal, setPriVal] = useState<number>(waveform.pri);
+    const [priUnit, setPriUnit] = useState<TimeUnit>("us");
+
     // states for rangeRes
     const [rangeResVal, setRangeResVal] = useState<number>(waveform.rangeRes);
     const [rangeResUnit, setRangeResUnit] = useState<RangeUnit>("m");
@@ -59,7 +78,16 @@ export default function WaveformPropertiesDisp({
         (val: TUnit) => void
     ];
 
-    const reprs: Array<QuantityRepr<RangeUnit | SpeedUnit>> = [
+    const reprs: Array<QuantityRepr<Unit>> = [
+        [
+            "Wavelength",
+            "waveLength",
+            waveLengthVal,
+            setWaveLengthVal,
+            waveLengthUnit,
+            setWaveLengthUnit as any
+        ],
+        ["PRI", "pri", priVal, setPriVal, priUnit, setPriUnit as any],
         [
             "Range resolution",
             "rangeRes",
@@ -116,13 +144,12 @@ export default function WaveformPropertiesDisp({
                 unitState,
                 setUnitState
             ] = reprs[i];
-            const unitConverter: (val: number, unit: any) => number =
-                isRangeUnit(unitState) ? rangeToUnit : speedToUnit;
+            const unitConverter:
+                | ((val: number, unit: any) => number)
+                | undefined = getUnitConverter(unitState).toUnit;
+            const siValue = Reflect.get(waveform, propName);
             setValState(
-                unitConverter(
-                    Reflect.get(waveform, propName as string),
-                    unitState as string
-                )
+                unitConverter ? unitConverter(siValue, unitState) : siValue
             );
         }
     }, [waveform]);
@@ -141,7 +168,7 @@ export default function WaveformPropertiesDisp({
                     ],
                     index
                 ) => {
-                    let unitItems: Array<ItemType<RangeUnit | SpeedUnit>> = [];
+                    let unitItems: Array<ItemType<Unit>> = [];
                     let unitConverter:
                         | ((val: number, unit: any) => number)
                         | undefined = undefined;
@@ -157,6 +184,18 @@ export default function WaveformPropertiesDisp({
                             value: unit
                         }));
                         unitConverter = speedToUnit;
+                    } else if (isTimeUnit(unitState)) {
+                        unitItems = TimeUnitList.map((unit) => ({
+                            label: unit,
+                            value: unit
+                        }));
+                        unitConverter = timeToUnit;
+                    } else if (isFreqUnit(unitState)) {
+                        unitItems = FreqUnitList.map((unit) => ({
+                            label: unit,
+                            value: unit
+                        }));
+                        unitConverter = freqToUnit;
                     }
 
                     const pickerId = `waveform.disp.${propName}Picker`;
@@ -193,18 +232,12 @@ export default function WaveformPropertiesDisp({
                                             value={unitState}
                                             setValue={
                                                 setUnitState as any as Dispatch<
-                                                    (
-                                                        val:
-                                                            | RangeUnit
-                                                            | SpeedUnit
-                                                    ) => RangeUnit | SpeedUnit
+                                                    (val: Unit) => Unit
                                                 >
                                             }
                                             items={unitItems}
                                             onSelectItem={(
-                                                item: ItemType<
-                                                    RangeUnit | SpeedUnit
-                                                >
+                                                item: ItemType<Unit>
                                             ) => {
                                                 setValState(
                                                     unitConverter(
