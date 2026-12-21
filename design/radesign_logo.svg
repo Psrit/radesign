@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="1254" height="1254" viewBox="0 0 1254 1254">
+  <title>radesign</title>
+  <desc>Blue radar range rings and a red ruler with three ticks.</desc>
+  <g id="background" inkscape:groupmode="layer" inkscape:label="White background">
+    <rect id="white-canvas" width="1254" height="1254" fill="#ffffff"/>
+  </g>
+  <g id="range-rings" inkscape:groupmode="layer" inkscape:label="Blue range rings"
+     fill="none" stroke="#154473" stroke-width="64" stroke-linecap="round">
+    <path id="outer-ring" d="M 752,320 A 356,356 0 1 0 936,506"/>
+    <path id="inner-ring" d="M 639,436 A 214,214 0 1 0 817,628" stroke-width="60"/>
+  </g>
+  <g id="ruler" inkscape:groupmode="layer" inkscape:label="Red ruler"
+     stroke="#e53236" stroke-linecap="round">
+    <path id="shaft" d="M 611,651 L 916,337" fill="none" stroke-width="43"/>
+    <path id="end-cap" d="M 872,292 L 965,382" fill="none" stroke-width="51"/>
+    <g id="ticks" inkscape:label="Three ticks" fill="none" stroke-width="20">
+      <path id="tick-1" d="M 685,499 L 715,528"/>
+      <path id="tick-2" d="M 739,443 L 769,472"/>
+      <path id="tick-3" d="M 793,387 L 823,416"/>
+    </g>
+    <circle id="pivot" cx="611" cy="651" r="56" fill="#e53236" stroke="none"/>
+  </g>
+</svg>

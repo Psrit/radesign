@@ -1,0 +1,86 @@
+plugins {
+    id 'com.android.application' version '8.10.1'
+    id 'org.jetbrains.kotlin.android' version '2.2.21'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.2.21'
+}
+
+def bindings = rootProject.file('../target/android-bindings')
+
+android {
+    namespace 'love.xiaomu.radesign'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'love.xiaomu.radesign'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+
+    buildFeatures {
+        compose true
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets {
+        main {
+            java.srcDir new File(bindings, 'generated')
+            jniLibs.srcDir new File(bindings, 'jniLibs')
+        }
+    }
+
+    signingConfigs {
+        release {
+            // Populated by scripts/release.sh (env vars; PKCS12 key password
+            // equals the store password). Without them the release build
+            // stays unsigned.
+            def ksFile = System.getenv('RADESIGN_KEYSTORE')
+            def ksPass = System.getenv('RADESIGN_KEYSTORE_PASSWORD')
+            if (ksFile != null && ksPass != null && file(ksFile).exists()) {
+                storeFile file(ksFile)
+                storePassword ksPass
+                keyAlias System.getenv('RADESIGN_KEY_ALIAS') ?: 'radesign'
+                keyPassword ksPass
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // Only sign when the config actually resolved (env vars set AND
+            // the keystore file exists); otherwise stay unsigned.
+            if (signingConfigs.release.storeFile != null) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+tasks.named('preBuild').configure {
+    doFirst {
+        if (!new File(bindings, 'generated/love/xiaomu/radesign/core/radar_core.kt').isFile() ||
+            !new File(bindings, 'jniLibs/arm64-v8a/libradar_core.so').isFile()) {
+            throw new GradleException('Run scripts/build-bindings.sh (in WSL) before building the app')
+        }
+    }
+}
+
+dependencies {
+    implementation platform('androidx.compose:compose-bom:2025.05.01')
+    implementation 'androidx.activity:activity-compose:1.10.1'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-extended'
+    implementation 'net.java.dev.jna:jna:5.18.1@aar'
+    implementation 'ru.noties:jlatexmath-android:0.1.0'
+}
