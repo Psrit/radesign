@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build + sign the release APK (run inside WSL).
+# Build and sign the release APK.
 #
 # First run creates the release keystore at signing/radesign-release.jks
 # (git-ignored); keytool prompts for the password, hidden, with a repeat to
@@ -9,23 +9,24 @@
 # RADESIGN_KEYSTORE_PASSWORD; the keystore path/alias via RADESIGN_KEYSTORE /
 # RADESIGN_KEY_ALIAS.
 set -euo pipefail
-cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."   # repo root
+
+. "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 
 KS=${RADESIGN_KEYSTORE:-signing/radesign-release.jks}
 # Gradle resolves storeFile against the app project dir — always hand it an
-# absolute path (the repo-root cd already happened above).
+# absolute path.
 case "$KS" in
-    /*) ;;
-    *) KS="$PWD/$KS" ;;
+    /*|[A-Za-z]:[\\/]*) ;;
+    *) KS="$RADESIGN_ROOT/$KS" ;;
 esac
 ALIAS=${RADESIGN_KEY_ALIAS:-radesign}
 
-export JAVA_HOME=${JAVA_HOME:-/mnt/d/Code/vistra-android-tools/jre/usr/lib/jvm/java-21-openjdk-amd64}
-export PATH="$JAVA_HOME/bin:$PATH"
-export ANDROID_HOME=${ANDROID_HOME:-$HOME/.local/share/vistra-android-tools/sdk}
-export GRADLE_USER_HOME=${GRADLE_USER_HOME:-$HOME/.local/share/vistra-android-tools/gradle-cache}
-KEYTOOL="$JAVA_HOME/bin/keytool"
-GRADLE="$HOME/.local/share/vistra-android-tools/gradle-8.11.1/bin/gradle"
+# keytool and java (apksigner) come from JAVA_HOME, or from PATH.
+[ -n "${JAVA_HOME:-}" ] && export PATH="$JAVA_HOME/bin:$PATH"
+KEYTOOL=${JAVA_HOME:+$JAVA_HOME/bin/}keytool
+command -v "$KEYTOOL" >/dev/null 2>&1 ||
+    radesign_die "keytool not found — set JAVA_HOME to a JDK, or put keytool on PATH"
+radesign_require ANDROID_HOME "apksigner comes from the Android SDK's build-tools"
 
 mkdir -p "$(dirname -- "$KS")"
 
@@ -54,11 +55,12 @@ fi
 export RADESIGN_KEYSTORE="$KS"
 export RADESIGN_KEY_ALIAS="$ALIAS"
 
-cd android
-"$GRADLE" --console=plain -q :app:assembleRelease
+radesign_gradle --console=plain -q :app:assembleRelease
 
-APK=app/build/outputs/apk/release/app-release.apk
-BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-"$BT/apksigner" verify --print-certs "$APK" | head -6
+APK="$RADESIGN_ROOT/android/app/build/outputs/apk/release/app-release.apk"
+BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+[ -f "$BT/lib/apksigner.jar" ] || radesign_die "apksigner.jar not found under $ANDROID_HOME/build-tools"
+"${JAVA_HOME:+$JAVA_HOME/bin/}java" -jar "$BT/lib/apksigner.jar" verify --verbose --print-certs "$APK" |
+    grep -E '^(Verifies|Number of signers|Signer #1 certificate (DN|SHA-256))'
 echo
-echo "signed release APK: $(pwd)/$APK"
+echo "signed release APK: $APK"

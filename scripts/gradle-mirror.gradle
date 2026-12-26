@@ -1,0 +1,36 @@
+// Gradle init script, used by scripts/build-app.sh and scripts/release.sh
+// when RADESIGN_MAVEN_MIRROR is set: requests for Google Maven and Maven
+// Central go to that mirror instead, so it has to carry both.
+
+def mirror = System.getenv('RADESIGN_MAVEN_MIRROR')
+if (mirror) {
+    def mirrorUri = new URI(mirror)
+    def origins = [
+        'https://dl.google.com/dl/android/maven2/',
+        'https://repo.maven.apache.org/maven2/'
+    ]
+
+    def viaMirror = { repositories ->
+        repositories.configureEach { repository ->
+            def url
+            try {
+                url = repository.url?.toString()
+            } catch (MissingPropertyException notAMavenUrl) {
+                // For example the Gradle plugin portal, which is left alone.
+                return
+            }
+            if (url && origins.any { url.startsWith(it) }) {
+                repository.url = mirrorUri
+            }
+        }
+    }
+
+    settingsEvaluated { settings ->
+        viaMirror(settings.pluginManagement.repositories)
+        viaMirror(settings.dependencyResolutionManagement.repositories)
+    }
+    allprojects { project ->
+        viaMirror(project.buildscript.repositories)
+        viaMirror(project.repositories)
+    }
+}

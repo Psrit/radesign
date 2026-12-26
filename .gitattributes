@@ -1,0 +1,10 @@
+# Line endings that must not follow the platform default.
+# Shell scripts break under CRLF; Windows batch files expect it.
+*.sh text eol=lf
+gradlew text eol=lf
+*.bat text eol=crlf
+
+# Binaries: never touch.
+*.jar binary
+*.ttf binary
+*.png binary

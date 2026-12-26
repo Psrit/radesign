@@ -5,12 +5,20 @@ target/
 android/.gradle/
 android/build/
 android/app/build/
+android/.kotlin/
 android/local.properties
 android/.idea/
 *.apk
 
 # Release signing (keystore must never be committed)
 signing/
+
+# Local toolchain: .env.local.<host> is written by scripts/setup-tools.sh,
+# .env.local is for overrides by hand; .tools/ is where that script installs
+# when given a prefix inside the project.
+.env.local
+.env.local.*
+.tools/
 
 # IDE
 .vscode/
