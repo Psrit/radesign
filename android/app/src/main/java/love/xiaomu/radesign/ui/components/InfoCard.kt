@@ -2,7 +2,6 @@ package love.xiaomu.radesign.ui.components
 
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Typeface
 import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.style.ReplacementSpan
@@ -42,6 +41,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
+import love.xiaomu.radesign.R
 import org.scilab.forge.jlatexmath.TeXConstants
 import org.scilab.forge.jlatexmath.TeXFormula
 import org.scilab.forge.jlatexmath.TeXIcon
@@ -159,7 +159,9 @@ private fun RichDescription(text: String, modifier: Modifier = Modifier) {
             TextView(ctx).apply {
                 textSize = fontSize.value
                 setTextColor(argb)
-                typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                // The face MaterialTheme.typography uses; left alone, a
+                // TextView falls back to the system font.
+                typeface = ctx.resources.getFont(R.font.inter_regular)
                 setText(spannable)
             }
         },

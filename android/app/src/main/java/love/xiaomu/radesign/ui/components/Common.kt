@@ -303,7 +303,7 @@ fun InfoBadge(onClick: () -> Unit) {
     ) {
         Icon(
             Icons.Rounded.Info,
-            contentDescription = "说明",
+            contentDescription = "Details",
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(14.dp),
         )

@@ -84,7 +84,7 @@ private val licenseEntries = listOf(
         listOf("Apache-2.0"), "licenses/apache-2.0.txt",
     ),
     LicenseEntry(
-        "Kotlin 标准库", null, "JetBrains",
+        "Kotlin Standard Library", null, "JetBrains",
         "https://github.com/JetBrains/kotlin",
         listOf("Apache-2.0"), "licenses/apache-2.0.txt",
     ),
@@ -183,14 +183,14 @@ fun RadesignDrawer() {
                         modifier = Modifier.width(22.dp).height(22.dp),
                     )
                 },
-                label = "GitHub 项目主页",
+                label = "GitHub project page",
             ) {
                 uriHandler.openUri("https://github.com/Psrit/radesign")
             }
             Spacer(Modifier.height(10.dp))
             DrawerRow(
                 icon = { Icon(Icons.Rounded.Description, null, tint = MaterialTheme.colorScheme.onSurface) },
-                label = "开源许可",
+                label = "Open-source licenses",
             ) {
                 showList = true
             }
@@ -279,12 +279,12 @@ private fun LicenseListDialog(
                     IconButton(onClick = onClose) {
                         Icon(
                             Icons.Rounded.ChevronLeft,
-                            contentDescription = "返回",
+                            contentDescription = "Back",
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                     Text(
-                        "开源许可",
+                        "Open-source licenses",
                         Modifier.weight(1f),
                         style = MaterialTheme.typography.titleLarge,
                     )
@@ -378,7 +378,7 @@ private fun LicenseTextDialog(entry: LicenseEntry, onClose: () -> Unit) {
                     IconButton(onClick = onClose) {
                         Icon(
                             Icons.Rounded.ChevronLeft,
-                            contentDescription = "返回",
+                            contentDescription = "Back",
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
@@ -389,7 +389,7 @@ private fun LicenseTextDialog(entry: LicenseEntry, onClose: () -> Unit) {
                         maxLines = 1,
                     )
                     TextButton(onClick = { uriHandler.openUri(entry.source) }) {
-                        Text("源码", color = MaterialTheme.colorScheme.primary)
+                        Text("Source", color = MaterialTheme.colorScheme.primary)
                     }
                 }
                 val text = remember(entry) {
@@ -397,7 +397,7 @@ private fun LicenseTextDialog(entry: LicenseEntry, onClose: () -> Unit) {
                         context.assets.open(entry.asset).bufferedReader().use { it.readText() }
                     }.getOrElse { e ->
                         when (e) {
-                            is IOException -> "无法读取许可文本。"
+                            is IOException -> "Could not read the license text."
                             else -> throw e
                         }
                     }
@@ -412,7 +412,8 @@ private fun LicenseTextDialog(entry: LicenseEntry, onClose: () -> Unit) {
                 ) {
                     entry.declaredLicense?.let {
                         Text(
-                            "本次分发采用 ${entry.licenses.joinToString(" AND ")}。上游声明为 $it。",
+                            "This distribution applies ${entry.licenses.joinToString(" AND ")}. " +
+                                "The upstream declaration is: $it",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
                         )
